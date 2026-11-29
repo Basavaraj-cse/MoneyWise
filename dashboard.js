@@ -886,6 +886,10 @@ updateSimulator();
 // ===================================
 
 let authMode = "login";
+window.addEventListener("DOMContentLoaded", () => {
+  const message = document.getElementById("authMessage");
+  if (message) message.textContent = "";
+});
 
 const authScreen = document.getElementById("authScreen");
 const authForm = document.getElementById("authForm");
@@ -893,6 +897,85 @@ const loginTab = document.getElementById("loginTab");
 const signupTab = document.getElementById("signupTab");
 const authSubmit = document.getElementById("authSubmit");
 const authMessage = document.getElementById("authMessage");
+const forgotPassword = document.getElementById("forgotPassword");
+
+forgotPassword.addEventListener("click", async () => {
+  const email = document.getElementById("authEmail").value.trim();
+
+  if (!email) {
+    authMessage.textContent = "Please enter your email address first.";
+    return;
+  }
+
+  authMessage.textContent = "Sending reset link...";
+
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+
+  if (error) {
+    authMessage.textContent = error.message;
+  } else {
+    authMessage.textContent = "Password reset link sent. Check your email.";
+  }
+});
+const resetPasswordForm = document.getElementById("resetPasswordForm");
+
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    authForm.hidden = true;
+    resetPasswordForm.hidden = false;
+  }
+});
+
+resetPasswordForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const password = document.getElementById("newPassword").value;
+  const confirmPassword = document.getElementById("confirmPassword").value;
+
+  const resetMessage = document.getElementById("resetMessage");
+
+  if (password !== confirmPassword) {
+    resetMessage.textContent = "Passwords do not match.";
+    return;
+  }
+
+  resetMessage.textContent = "Updating password...";
+
+  const { error } = await supabaseClient.auth.updateUser({
+    password: password
+  });
+
+  if (error) {
+    resetMessage.textContent = error.message;
+    return;
+  }
+
+  resetPasswordForm.hidden = true;
+  authForm.hidden = false;
+  authMessage.textContent = "Password updated successfully! You can now log in.";
+});
+const backToLogin = document.getElementById("backToLogin");
+document.getElementById("toggleNewPassword").addEventListener("click", () => {
+  const field = document.getElementById("newPassword");
+  field.type = field.type === "password" ? "text" : "password";
+});
+
+document.getElementById("toggleConfirmPassword").addEventListener("click", () => {
+  const field = document.getElementById("confirmPassword");
+  field.type = field.type === "password" ? "text" : "password";
+});
+
+backToLogin.addEventListener("click", () => {
+  resetPasswordForm.hidden = true;
+  authForm.hidden = false;
+
+  document.getElementById("newPassword").value = "";
+  document.getElementById("confirmPassword").value = "";
+  document.getElementById("resetMessage").textContent = "";
+  authMessage.textContent = "";
+});
 
 function setAuthMode(mode) {
   authMode = mode;

@@ -50,9 +50,54 @@
     <button type="button" id="togglePassword" class="password-toggle">👁</button>
   </div>
 </label>
+<button type="button" id="forgotPassword" class="forgot-password">
+  Forgot password?
+</button>
       <button class="primary-btn auth-submit" id="authSubmit" type="submit">Login</button>
       <p id="authMessage" role="status"></p>
     </form>
+    <form id="resetPasswordForm"hidden>
+  <h2>Set New Password</h2>
+  <p>Choose a new password for your MoneyWise account.</p>
+
+  <label>
+    New Password
+    <div class="password-wrapper">
+  <input
+    id="newPassword"
+    type="password"
+    required
+    minlength="8"
+    placeholder="At least 8 characters"
+  >
+  <button type="button" id="toggleNewPassword"
+    class="password-toggle">👁</button>
+</div>
+  </label>
+
+  <label>
+    Confirm New Password
+    <div class="password-wrapper">
+  <input
+    id="confirmPassword"
+    type="password"
+    required
+    minlength="8"
+    placeholder="Re-enter your password"
+  >
+  <button type="button" id="toggleConfirmPassword"
+    class="password-toggle">👁</button>
+</div>
+  </label>
+
+  <button class="primary-btn auth-submit" type="submit">
+    Update Password
+  </button>
+<button type="button" id="backToLogin" class="forgot-password">
+  Back to Login
+</button>
+  <p id="resetMessage" role="status"></p>
+</form>
   </div>
 </div>
 

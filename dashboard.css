@@ -1001,3 +1001,49 @@ footer span { color: #6e9f77; }
   display: block;
 }
 /* MoneyWise GitHub auto-deployment test */
+
+/* MONEYWISE - RESET PASSWORD SCREEN */
+
+#resetPasswordForm h2 {
+  text-align: center;
+  color: #172033;
+  margin-bottom: 10px;
+}
+
+#resetPasswordForm p {
+  text-align: center;
+  color: #64748b;
+}
+
+#resetPasswordForm label {
+  display: block;
+  color: #172033;
+  font-weight: 600;
+}
+
+#resetMessage {
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+/* MONEYWISE FORGOT PASSWORD LINK */
+
+.forgot-password {
+  display: block;
+  width: fit-content;
+  margin: 2px 0 12px auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #168b78;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.forgot-password:hover {
+  color: #0d6659;
+  text-decoration: underline;
+}
