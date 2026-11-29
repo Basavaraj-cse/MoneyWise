@@ -910,7 +910,7 @@ forgotPassword.addEventListener("click", async () => {
   authMessage.textContent = "Sending reset link...";
 
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin
+    redirectTo: "https://moneywise-aaab.netlify.app/dashboard.html"
   });
 
   if (error) {
