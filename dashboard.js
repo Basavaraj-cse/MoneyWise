@@ -1,6 +1,7 @@
 "use strict";
 
 const transactions = [];
+let isDemoMode = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -157,6 +158,8 @@ function renderTransactions() {
     `;
   }).join("");
 }
+let editingTransactionId = null;
+let pendingDeleteTransactionId = null;
 // EDIT AND DELETE TRANSACTIONS
 $("transactionRows").addEventListener("click", async (event) => {
   const editButton = event.target.closest(".edit-transaction");
@@ -178,73 +181,41 @@ $("transactionRows").addEventListener("click", async (event) => {
     return;
   }
 
-  if (editButton) {
-    const description = prompt("Description:", transaction.description);
-    if (description === null) return;
+  
+if (editButton) {
+  const modal = document.getElementById("editTransactionModal");
+  editingTransactionId = id;
+  document.getElementById("editDescription").value =
+    transaction.description || "";
 
-    const amount = Number(prompt(
-      "Enter amount (positive number):",
-      Math.abs(transaction.amount)
-    ));
+  document.getElementById("editAmount").value =
+    Math.abs(Number(transaction.amount));
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      alert("Enter a valid positive amount.");
-      return;
-    }
+  document.getElementById("editType").value =
+    transaction.type;
 
-    const type = prompt(
-      "Type: income or expense",
-      transaction.type
-    );
+  document.getElementById("editCategory").value =
+    transaction.category || "Other";
 
-    if (!["income", "expense"].includes(type?.toLowerCase())) {
-      alert("Enter income or expense.");
-      return;
-    }
+  document.getElementById("editDate").value =
+    transaction.date || "";
 
-    const category = prompt("Category:", transaction.category);
-    if (category === null) return;
+  modal.hidden = false;
+  return;
+}
 
-    const date = prompt("Date (YYYY-MM-DD):", transaction.date);
-    if (date === null || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      alert("Enter a valid date in YYYY-MM-DD format.");
-      return;
-    }
-
-    const { error } = await supabaseClient
-      .from("expenses")
-      .update({
-        description,
-        amount,
-        type: type.toLowerCase(),
-        category,
-        transaction_date: date
-      })
-      .eq("id", id)
-      .eq("user_id", user.id);
-
-    if (error) {
-      alert("Update failed: " + error.message);
-      return;
-    }
-
-    Object.assign(transaction, {
-      description,
-      amount,
-      type: type.toLowerCase(),
-      category,
-      date
-    });
-
-    saveTransactions();
-    renderDashboard();
-    alert("Transaction updated successfully.");
-  }
 
   if (deleteButton) {
-    if (!confirm("Are you sure you want to delete this transaction?")) {
-      return;
-    }
+    pendingDeleteTransactionId = id;
+
+document.getElementById("deleteTransactionName").textContent =
+  transaction.description || "Transaction";
+
+document.getElementById("deleteTransactionAmount").textContent =
+  "₹" + Math.abs(Number(transaction.amount)).toLocaleString("en-IN");
+
+document.getElementById("deleteTransactionModal").hidden = false;
+return;
 
     const { error } = await supabaseClient
       .from("expenses")
@@ -265,6 +236,123 @@ $("transactionRows").addEventListener("click", async (event) => {
     alert("Transaction deleted.");
   }
 });
+
+
+document.getElementById("editTransactionForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const transaction = transactions.find(
+    t => t.id === editingTransactionId
+  );
+
+  if (!transaction) return;
+
+  const description = document.getElementById("editDescription").value.trim();
+  const amount = Number(document.getElementById("editAmount").value);
+  const type = document.getElementById("editType").value;
+  const category = document.getElementById("editCategory").value;
+  const date = document.getElementById("editDate").value;
+
+  if (!description || !Number.isFinite(amount) || amount <= 0 || !date) {
+    alert("Please enter valid transaction details.");
+    return;
+  }
+
+  if (!isDemoMode) {
+    const { data: { user }, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+      alert("Please log in again.");
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from("expenses")
+      .update({
+        description,
+        amount,
+        type,
+        category,
+        transaction_date: date
+      })
+      .eq("id", editingTransactionId)
+      .eq("user_id", user.id);
+
+    if (error) {
+      alert("Update failed: " + error.message);
+      return;
+    }
+  }
+
+  Object.assign(transaction, {
+    description,
+    amount,
+    type,
+    category,
+    date
+  });
+
+  saveTransactions();
+  renderDashboard();
+  updateBudgetDashboard();
+
+  document.getElementById("editTransactionModal").hidden = true;
+  editingTransactionId = null;
+});
+
+document.getElementById("cancelEditTransaction").addEventListener("click", () => {
+  document.getElementById("editTransactionModal").hidden = true;
+  editingTransactionId = null;
+});
+
+// MONEYWISE DELETE POPUP BUTTONS
+
+document.getElementById("cancelDeleteTransaction").addEventListener("click", () => {
+  document.getElementById("deleteTransactionModal").hidden = true;
+  pendingDeleteTransactionId = null;
+});
+
+document.getElementById("confirmDeleteTransaction").addEventListener("click", async () => {
+  const id = pendingDeleteTransactionId;
+  if (id === null) return;
+
+  if (!isDemoMode) {
+    const { data: { user }, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+      alert("Please log in again.");
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from("expenses")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", user.id);
+
+    if (error) {
+      alert("Delete failed: " + error.message);
+      return;
+    }
+  }
+
+  const index = transactions.findIndex(
+    t => String(t.id) === String(id)
+  );
+
+  if (index !== -1) transactions.splice(index, 1);
+
+  saveTransactions();
+  renderDashboard();
+  updateBudgetDashboard();
+
+  document.getElementById("deleteTransactionModal").hidden = true;
+  pendingDeleteTransactionId = null;
+});
+
+
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -897,6 +985,57 @@ const loginTab = document.getElementById("loginTab");
 const signupTab = document.getElementById("signupTab");
 const authSubmit = document.getElementById("authSubmit");
 const authMessage = document.getElementById("authMessage");
+// MONEYWISE DEMO MODE
+document.getElementById("demoModeBtn").addEventListener("click", () => {
+  isDemoMode = true;
+
+  const now = new Date();
+  const date = (monthOffset, day) => {
+    const d = new Date(now.getFullYear(), now.getMonth() + monthOffset, day);
+    return [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, "0"),
+      String(d.getDate()).padStart(2, "0")
+    ].join("-");
+  };
+
+  transactions.splice(0, transactions.length,
+    { id: "d1", description: "Monthly Salary", amount: 35000, type: "income", category: "Salary", date: date(0, 2) },
+    { id: "d2", description: "Freelance Work", amount: 5000, type: "income", category: "Other", date: date(0, 8) },
+    { id: "d3", description: "Grocery Shopping", amount: 4500, type: "expense", category: "Food", date: date(0, 5) },
+    { id: "d4", description: "Monthly Rent", amount: 8000, type: "expense", category: "Bills", date: date(0, 3) },
+    { id: "d5", description: "Transport", amount: 1800, type: "expense", category: "Transport", date: date(0, 10) },
+    { id: "d6", description: "Shopping", amount: 6500, type: "expense", category: "Shopping", date: date(0, 12) },
+    { id: "d7", description: "Food & Dining", amount: 3200, type: "expense", category: "Food", date: date(-1, 12) },
+    { id: "d8", description: "Part-time Income", amount: 4000, type: "income", category: "Other", date: date(-1, 15) },
+    { id: "d9", description: "Entertainment", amount: 2500, type: "expense", category: "Entertainment", date: date(0, 15) }
+  );
+
+  authScreen.hidden = true;
+
+  $("monthlyBudget").value = 30000;
+  $("monthlySalary").value = 35000;
+  $("otherIncome").value = 5000;
+
+  $("userDisplayName").textContent = "Demo User";
+  $("profileDisplayName").textContent = "Demo User";
+  $("profileEmail").textContent = "demo@moneywise.app";
+  $("profileInitial").textContent = "D";
+
+  if (!document.getElementById("demoBanner")) {
+    document.querySelector(".welcome").insertAdjacentHTML(
+      "afterend",
+      '<div id="demoBanner" class="demo-banner">✦ DEMO MODE — Exploring with sample financial data</div>'
+    );
+  }
+
+  renderDashboard();
+  updateSimulator();
+  document.getElementById("runDecisionAnalysis").click();
+
+  $("addExpense").disabled = true;
+  $("exportPdf").disabled = true;
+});
 const forgotPassword = document.getElementById("forgotPassword");
 
 forgotPassword.addEventListener("click", async () => {
@@ -909,20 +1048,27 @@ forgotPassword.addEventListener("click", async () => {
 
   authMessage.textContent = "Sending reset link...";
 
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: "https://moneywise-aaab.netlify.app/dashboard.html"
-  });
-
+const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+  redirectTo: "https://moneywise-aaab.netlify.app/dashboard.html"
+});
   if (error) {
     authMessage.textContent = error.message;
   } else {
-    authMessage.textContent = "Password reset link sent. Check your email.";
+    authMessage.textContent =
+  "Password reset link sent. Check your email.";
   }
 });
 const resetPasswordForm = document.getElementById("resetPasswordForm");
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  console.log("AUTH EVENT:", event);
 
-supabaseClient.auth.onAuthStateChange((event) => {
-  if (event === "PASSWORD_RECOVERY") {
+  if (
+  event === "PASSWORD_RECOVERY" &&
+  session &&
+  window.location.hash.includes("type=recovery") ||
+window.location.search.includes("type=recovery")
+) {
+    authScreen.hidden = false;
     authForm.hidden = true;
     resetPasswordForm.hidden = false;
   }
@@ -933,8 +1079,12 @@ resetPasswordForm.addEventListener("submit", async (event) => {
 
   const password = document.getElementById("newPassword").value;
   const confirmPassword = document.getElementById("confirmPassword").value;
-
   const resetMessage = document.getElementById("resetMessage");
+
+  if (password.length < 8) {
+    resetMessage.textContent = "Password must be at least 8 characters.";
+    return;
+  }
 
   if (password !== confirmPassword) {
     resetMessage.textContent = "Passwords do not match.";
@@ -943,9 +1093,7 @@ resetPasswordForm.addEventListener("submit", async (event) => {
 
   resetMessage.textContent = "Updating password...";
 
-  const { error } = await supabaseClient.auth.updateUser({
-    password: password
-  });
+  const { error } = await supabaseClient.auth.updateUser({ password });
 
   if (error) {
     resetMessage.textContent = error.message;
@@ -954,7 +1102,8 @@ resetPasswordForm.addEventListener("submit", async (event) => {
 
   resetPasswordForm.hidden = true;
   authForm.hidden = false;
-  authMessage.textContent = "Password updated successfully! You can now log in.";
+  authMessage.textContent =
+    "Password updated successfully! You can now log in.";
 });
 const backToLogin = document.getElementById("backToLogin");
 document.getElementById("toggleNewPassword").addEventListener("click", () => {
@@ -993,6 +1142,8 @@ const authName = document.getElementById("authName");
 nameField.hidden = mode !== "signup";
 authName.required = mode === "signup";
 }
+setAuthMode("login");
+
 const profileButton = document.getElementById("profileMenuButton");
 const profileDropdown = document.getElementById("profileDropdown");
 
@@ -1015,6 +1166,8 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
   authScreen.hidden = false;
   setAuthMode("login");
 });
+const editProfileModal = document.getElementById("editProfileModal");
+
 document.getElementById("profileSettingsBtn").addEventListener("click", async () => {
   const { data, error } = await supabaseClient.auth.getUser();
 
@@ -1023,31 +1176,50 @@ document.getElementById("profileSettingsBtn").addEventListener("click", async ()
     return;
   }
 
-  const currentName = data.user.user_metadata?.full_name || "";
-  const newName = prompt("Enter your full name:", currentName);
+  document.getElementById("editProfileName").value =
+    data.user.user_metadata?.full_name || "";
 
-  if (newName === null) return;
+  document.getElementById("editProfileEmail").value =
+    data.user.email || "";
 
-  const fullName = newName.trim();
+  editProfileModal.hidden = false;
+});
+
+document.getElementById("editProfileForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const fullName = document.getElementById("editProfileName").value.trim();
+  const message = document.getElementById("editProfileMessage");
 
   if (!fullName) {
-    alert("Name cannot be empty.");
+    message.textContent = "Name cannot be empty.";
     return;
   }
 
-  const { error: updateError } = await supabaseClient.auth.updateUser({
+  message.textContent = "Saving changes...";
+
+  const { data, error } = await supabaseClient.auth.updateUser({
     data: { full_name: fullName }
   });
 
-  if (updateError) {
-    alert(updateError.message);
+  if (error) {
+    message.textContent = error.message;
     return;
   }
 
   document.getElementById("userDisplayName").textContent = fullName;
   document.querySelector(".profile strong").textContent = fullName;
-  profileDropdown.hidden = true;
+
+  editProfileModal.hidden = true;
+  message.textContent = "";
 });
+function closeEditProfile() {
+  editProfileModal.hidden = true;
+  document.getElementById("editProfileMessage").textContent = "";
+}
+
+document.getElementById("cancelEditProfile").addEventListener("click", closeEditProfile);
+
 loginTab.addEventListener("click", () => setAuthMode("login"));
 function showDashboard(user) {
   activeNotificationUserId = user.id;
@@ -1161,12 +1333,13 @@ const salaryNoticeKey = `moneywise.salaryNotice.${activeNotificationUserId}.${pa
   localStorage.setItem(salaryNoticeKey, "shown");
 }
 
+const monthlyBudgetInput = document.getElementById("monthlyBudget");
 async function loadCloudTransactions(user) {
+  if (isDemoMode) {
+  console.log("Demo Mode: Cloud transactions skipped.");
+  return;
+}
   if (!user || !user.id) return;
-
-  // Clear previous account's transactions first
-  transactions.splice(0, transactions.length);
-  renderDashboard();
 
   const { data, error } = await supabaseClient
     .from("expenses")
@@ -1175,9 +1348,13 @@ async function loadCloudTransactions(user) {
     .order("transaction_date", { ascending: false });
 
   if (error) {
-    console.error("Could not load transactions:", error.message);
-    return;
-  }
+  console.error("Could not load transactions:", error.message);
+
+  loadTransactions();
+  renderDashboard();
+  updateBudgetDashboard();
+  return;
+}
 
   transactions.splice(
     0,
@@ -1191,7 +1368,7 @@ async function loadCloudTransactions(user) {
       date: item.transaction_date
     }))
   );
-
+  saveTransactions();
   renderDashboard();
   updateBudgetDashboard();
 }
@@ -1308,9 +1485,35 @@ moneyWiseNavLinks.forEach((link) => {
 
 // MONEYWISE BUDGET AUTOPILOT
 
-const monthlyBudgetInput = document.getElementById("monthlyBudget");
 
 async function updateBudgetDashboard() {
+  if (isDemoMode) {
+  const budget = 30000;
+  const now = new Date();
+
+  const spent = transactions
+    .filter(t => {
+      const d = new Date(t.date + "T00:00:00");
+      return t.type === "expense" &&
+        d.getMonth() === now.getMonth() &&
+        d.getFullYear() === now.getFullYear();
+    })
+    .reduce((sum, t) => sum + Number(t.amount), 0);
+
+  const remaining = budget - spent;
+  const percent = (spent / budget) * 100;
+
+  $("budgetSpent").textContent = money(spent);
+  $("budgetRemaining").textContent = money(remaining);
+  $("budgetProgressBar").style.width = Math.min(percent, 100) + "%";
+  $("budgetMessage").textContent =
+    `Demo budget: ${percent.toFixed(1)}% used.`;
+
+  $("categoryBudgets").innerHTML =
+    "<p>Demo category limits: Food ₹8,000 · Transport ₹3,000 · Shopping ₹5,000 · Bills ₹10,000</p>";
+
+  return;
+}
   const { data: { user } } = await supabaseClient.auth.getUser();
 
   if (!user) return;
@@ -1780,4 +1983,103 @@ localStorage.setItem("moneywise.income", JSON.stringify({
 updateIncomeSummary();
 loadIncomeSettings(user);
   alert("Income details saved successfully!");
+});
+// MONEYWISE FINANCIAL DECISION ENGINE
+document.getElementById("runDecisionAnalysis").addEventListener("click", () => {
+  const summary = document.getElementById("decisionSummary");
+  const results = document.getElementById("decisionResults");
+
+const currentMonth = new Date().toISOString().slice(0, 7);
+
+const expenses = transactions.filter(t =>
+  t.type === "expense" &&
+  String(t.date).slice(0, 7) === currentMonth
+);
+  if (!expenses.length) {
+    summary.textContent = "Record expenses to receive recommendations.";
+    results.hidden = true;
+    return;
+  }
+
+  const categoryTotals = {};
+
+  expenses.forEach(t => {
+    const category = t.category || "Other";
+    categoryTotals[category] =
+      (categoryTotals[category] || 0) + Number(t.amount);
+  });
+
+  const [category, amount] = Object.entries(categoryTotals)
+    .sort((a, b) => b[1] - a[1])[0];
+
+  const suggestedSaving = Math.round(amount * 0.10);
+  const newLimit = amount - suggestedSaving;
+
+  summary.innerHTML = `
+    <p><strong>Spending to review:</strong> ${escapeHTML(category)}</p>
+    <p><strong>Recorded spending:</strong> ${money(amount)}</p>
+  `;
+
+  results.innerHTML = `
+    <div class="decision-recommendation">
+      <h4>✦ Recommended Action</h4>
+      <p>Consider reducing your ${escapeHTML(category)} spending target by 10%.</p>
+      <p><strong>Suggested target:</strong> ${money(newLimit)}</p>
+      <p><strong>Potential savings:</strong> ${money(suggestedSaving)}</p>
+
+      <div class="decision-actions">
+        <button type="button" id="approveDecision">✓ Approve</button>
+        <button type="button" id="rejectDecision">✕ Reject</button>
+      </div>
+
+      <p id="decisionStatus" aria-live="polite"></p>
+    </div>
+  `;
+
+  results.hidden = false;
+
+  document.getElementById("approveDecision").addEventListener("click", async () => {
+    if (isDemoMode) {
+  document.getElementById("decisionStatus").textContent =
+    "✓ Demo approval recorded. Your real account budgets are unchanged.";
+  return;
+}
+const { data: { session }, error } =
+  await supabaseClient.auth.getSession();
+
+const user = session?.user;
+
+if (error || !user) {
+  document.getElementById("decisionStatus").textContent =
+    "Login session not found. Please log in again.";
+  return;
+}
+  if (!user) {
+    document.getElementById("decisionStatus").textContent =
+      "Please log in to apply this budget change.";
+    return;
+  }
+
+  const categoryBudgetKey = `moneywise.categoryBudgets.${user.id}`;
+  const categoryBudgetLimits = JSON.parse(
+    localStorage.getItem(categoryBudgetKey) || "{}"
+  );
+
+  categoryBudgetLimits[category] = newLimit;
+
+  localStorage.setItem(
+    categoryBudgetKey,
+    JSON.stringify(categoryBudgetLimits)
+  );
+
+  await updateBudgetDashboard();
+
+  document.getElementById("decisionStatus").textContent =
+    "✓ Approved! " + category + " budget updated to " + money(newLimit);
+});
+
+  document.getElementById("rejectDecision").addEventListener("click", () => {
+    document.getElementById("decisionStatus").textContent =
+      "Recommendation rejected. No budget settings were changed.";
+  });
 });
