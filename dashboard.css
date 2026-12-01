@@ -1792,3 +1792,15 @@ textarea:focus {
     text-align: center;
     margin-top: 15px;
 }
+/* MONEYWISE - MOBILE ONLY SIDEBAR */
+@media (max-width: 600px) {
+  .sidebar {
+    width: 65px;
+  }
+
+  .main {
+    margin-left: 65px;
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+}
