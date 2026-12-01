@@ -1804,3 +1804,64 @@ textarea:focus {
     padding-right: 9px;
   }
 }
+/* MONEYWISE - LAPTOP HORIZONTAL SCROLL FIX */
+@media (min-width: 1101px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .main {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .main > * {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* MONEYWISE - PREVENT LAPTOP HORIZONTAL OVERFLOW */
+@media (min-width: 1101px) {
+    .table-scroll {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        box-sizing: border-box;
+    }
+}
+
+/* MONEYWISE - LOCK HORIZONTAL MOVEMENT */
+html,
+body {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+}
+
+.main {
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+}
+
+.table-scroll {
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+}
+/* FIX SIDEBAR HORIZONTAL MOVEMENT */
+@media (min-width: 601px) {
+    .sidebar {
+        overflow-x: hidden !important;
+        max-width: 260px;
+        box-sizing: border-box;
+    }
+
+    .sidebar * {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+}
