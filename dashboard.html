@@ -60,58 +60,103 @@
   ✦ Explore Demo Dashboard
 </button>
 <p class="demo-caption">Try MoneyWise with sample data — no account required.</p>
-    <form id="resetPasswordForm"hidden>
-  <h2>Set New Password</h2>
-  <p>Choose a new password for your MoneyWise account.</p>
-<label>
-  6-Digit Email OTP
-  <input
-    id="resetOtp"
+    
+<form id="resetPasswordForm" hidden>
+
+  <h2>Reset Password</h2>
+  <p>Securely recover your MoneyWise account.</p>
+
+  <!-- STEP 1: EMAIL -->
+  <div id="resetEmailStep">
+    <label>
+      Registered Email Address
+      <input
+        type="email"
+        id="resetEmail"
+        placeholder="Enter your registered email"
+        required
+      >
+    </label>
+
+    <button type="button" id="sendResetOtp"
+      class="primary-btn auth-submit">
+      Send OTP
+    </button>
+  </div>
+
+  <!-- STEP 2: OTP -->
+  <div id="resetOtpStep" hidden>
+    <label>
+      6-Digit Email OTP
+      <input
     type="text"
-    inputmode="numeric"
+    id="resetOtp"
     maxlength="6"
-    placeholder="Enter OTP from your email"
+    pattern="[0-9]{6}"
+    autocomplete="one-time-code"
+    placeholder="Enter 6-digit OTP from your email"
     required
-  >
-</label>
-  <label>
-    New Password
-    <div class="password-wrapper">
-  <input
-    id="newPassword"
-    type="password"
-    required
-    minlength="8"
-    placeholder="At least 8 characters"
-  >
-  <button type="button" id="toggleNewPassword"
-    class="password-toggle">👁</button>
-</div>
-  </label>
+>
+    </label>
 
-  <label>
-    Confirm New Password
-    <div class="password-wrapper">
-  <input
-    id="confirmPassword"
-    type="password"
-    required
-    minlength="8"
-    placeholder="Re-enter your password"
-  >
-  <button type="button" id="toggleConfirmPassword"
-    class="password-toggle">👁</button>
-</div>
-  </label>
+    <button type="button" id="verifyResetOtp"
+      class="primary-btn auth-submit">
+      Verify OTP
+    </button>
+  </div>
 
-  <button class="primary-btn auth-submit" type="submit">
-    Update Password
+  <!-- STEP 3: NEW PASSWORD -->
+  <div id="resetNewPasswordStep" hidden>
+
+    <label>
+      New Password
+      <div class="password-wrapper">
+        <input
+          type="password"
+          id="newPassword"
+          minlength="8"
+          placeholder="At least 8 characters"
+          required
+        >
+        <button type="button"
+          id="toggleNewPassword"
+          class="password-toggle">👁</button>
+      </div>
+    </label>
+
+    <label>
+      Confirm New Password
+      <div class="password-wrapper">
+        <input
+          type="password"
+          id="confirmPassword"
+          minlength="8"
+          placeholder="Re-enter your password"
+          required
+        >
+        <button type="button"
+          id="toggleConfirmPassword"
+          class="password-toggle">👁</button>
+      </div>
+    </label>
+
+    <button type="submit"
+      class="primary-btn auth-submit">
+      Update Password
+    </button>
+
+  </div>
+
+  <button type="button"
+    id="backToLogin"
+    class="forgot-password">
+    Back to Login
   </button>
-<button type="button" id="backToLogin" class="forgot-password">
-  Back to Login
-</button>
+
   <p id="resetMessage" role="status"></p>
+
 </form>
+
   </div>
 </div>
 

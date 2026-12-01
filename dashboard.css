@@ -1596,3 +1596,199 @@ textarea:focus {
 #deleteTransactionModal .modal-heading p {
   margin: 0;
 }
+
+
+/* =================================
+   MONEYWISE - EMAIL OTP RESET THEME
+================================= */
+
+#resetPasswordForm {
+  width: 100%;
+}
+
+#resetPasswordForm [hidden] {
+  display: none !important;
+}
+
+#resetPasswordForm h2 {
+  color: #285c40;
+  text-align: center;
+  font: 800 23px Manrope, sans-serif;
+  margin-bottom: 8px;
+}
+
+#resetPasswordForm p {
+  color: #89948c;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#resetPasswordForm label {
+  display: block;
+  color: #35483b;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 17px 0;
+}
+
+#resetPasswordForm input {
+  display: block;
+  width: 100%;
+  height: 46px;
+  padding: 12px 14px;
+  margin-top: 9px;
+  border: 1px solid #dce7df;
+  border-radius: 10px;
+  background: #f8fbf9;
+  color: #202b25;
+  font-size: 14px;
+}
+
+#resetPasswordForm input:focus {
+  outline: none;
+  border-color: #397b57;
+  box-shadow: 0 0 0 3px rgba(57,123,87,.12);
+}
+
+#resetPasswordForm button.primary-btn {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 12px;
+  border-radius: 10px;
+  background: #285c40;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#resetPasswordForm button.primary-btn:hover {
+  background: #397b57;
+}
+
+#resetPasswordForm .password-wrapper {
+  width: 100%;
+}
+
+#resetPasswordForm .password-toggle {
+  top: 9px;
+}
+
+#resetPasswordForm #resetMessage {
+  min-height: 20px;
+  margin-top: 15px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#resetPasswordForm #backToLogin {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 11px;
+  border: 1px solid #dce7df;
+  border-radius: 9px;
+  background: #f4f8f5;
+  color: #285c40;
+  font-weight: 700;
+}
+
+#resetPasswordForm #backToLogin:hover {
+  background: #e8f3eb;
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    max-width: 100%;
+    padding: 25px 20px;
+  }
+
+  #resetPasswordForm h2 {
+    font-size: 21px;
+  }
+}
+
+
+/* MONEYWISE OTP PASSWORD RESET THEME */
+
+.auth-card:has(#resetPasswordForm) {
+    background: #17263b;
+    color: #eaf2f7;
+    border: 1px solid #29415b;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+#resetPasswordForm {
+    color: #eaf2f7;
+}
+
+#resetPasswordForm h2 {
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+#resetPasswordForm p {
+    color: #a9bdce;
+}
+
+#resetPasswordForm label {
+    display: block;
+    color: #dce8f1;
+    font-weight: 600;
+    margin-top: 16px;
+}
+
+#resetPasswordForm input {
+    width: 100%;
+    padding: 13px 14px;
+    margin-top: 8px;
+    background: #20344d;
+    color: #ffffff;
+    border: 1px solid #36516e;
+    border-radius: 10px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+#resetPasswordForm input:focus {
+    border-color: #168b78;
+    box-shadow: 0 0 0 3px rgba(22, 139, 120, 0.18);
+}
+
+#resetPasswordForm input::placeholder {
+    color: #8298ad;
+}
+
+#resetPasswordForm .auth-submit {
+    background: #168b78;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-weight: 700;
+    margin-top: 20px;
+    cursor: pointer;
+}
+
+#resetPasswordForm .auth-submit:hover {
+    background: #117563;
+}
+
+#resetPasswordForm #backToLogin {
+    background: #20344d;
+    color: #c7d7e5;
+    border: 1px solid #36516e;
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+}
+
+#resetPasswordForm #resetMessage {
+    color: #58c9a9;
+    text-align: center;
+    margin-top: 15px;
+}
