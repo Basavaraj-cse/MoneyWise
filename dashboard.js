@@ -1036,53 +1036,126 @@ document.getElementById("demoModeBtn").addEventListener("click", () => {
   $("addExpense").disabled = true;
   $("exportPdf").disabled = true;
 });
+
+// ==========================================
+// MONEYWISE - FORGOT PASSWORD WITH EMAIL OTP
+// ==========================================
+
 const forgotPassword = document.getElementById("forgotPassword");
 
-forgotPassword.addEventListener("click", async () => {
-  const email = document.getElementById("authEmail").value.trim();
+const resetPasswordForm = document.getElementById("resetPasswordForm");
+const resetEmailStep = document.getElementById("resetEmailStep");
+const resetOtpStep = document.getElementById("resetOtpStep");
+const resetNewPasswordStep = document.getElementById("resetNewPasswordStep");
+
+const resetEmail = document.getElementById("resetEmail");
+const resetOtp = document.getElementById("resetOtp");
+
+const sendResetOtp = document.getElementById("sendResetOtp");
+const verifyResetOtp = document.getElementById("verifyResetOtp");
+
+const resetMessage = document.getElementById("resetMessage");
+
+// Open the reset screen when Forgot Password is clicked
+forgotPassword.addEventListener("click", () => {
+  authScreen.hidden = false;
+  authForm.hidden = true;
+  resetPasswordForm.hidden = false;
+
+  resetEmailStep.hidden = false;
+  resetOtpStep.hidden = true;
+  resetNewPasswordStep.hidden = true;
+
+  resetMessage.textContent = "";
+  resetEmail.value = "";
+  resetOtp.value = "";
+});
+
+// STEP 1: Send 6-digit OTP to registered email
+sendResetOtp.addEventListener("click", async () => {
+  const email = resetEmail.value.trim();
 
   if (!email) {
-    authMessage.textContent = "Please enter your email address first.";
+    resetMessage.textContent = "Please enter your registered email.";
     return;
   }
 
-  authMessage.textContent = "Sending reset link...";
+  resetMessage.textContent = "Sending verification code...";
+  sendResetOtp.disabled = true;
 
-const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-  redirectTo: "https://moneywise-aaab.netlify.app/dashboard.html"
-});
-  if (error) {
-    authMessage.textContent = error.message;
-  } else {
-    authMessage.textContent =
-  "Password reset link sent. Check your email.";
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+
+    if (error) {
+      resetMessage.textContent = error.message;
+      return;
+    }
+
+    resetEmailStep.hidden = true;
+    resetOtpStep.hidden = false;
+
+    resetMessage.textContent =
+      "6-digit OTP sent. Please check your email.";
+
+    resetOtp.focus();
+
+  } catch (error) {
+    resetMessage.textContent = error.message || "Something went wrong.";
+  } finally {
+    sendResetOtp.disabled = false;
   }
 });
-const resetPasswordForm = document.getElementById("resetPasswordForm");
-supabaseClient.auth.onAuthStateChange((event, session) => {
-  console.log("AUTH EVENT:", event);
 
-  if (
-  event === "PASSWORD_RECOVERY" &&
-  session &&
-  window.location.hash.includes("type=recovery") ||
-window.location.search.includes("type=recovery")
-) {
-    authScreen.hidden = false;
-    authForm.hidden = true;
-    resetPasswordForm.hidden = false;
+// STEP 2: Verify the 6-digit OTP
+verifyResetOtp.addEventListener("click", async () => {
+  const email = resetEmail.value.trim();
+  const token = resetOtp.value.trim();
+
+  if (!/^\d{6}$/.test(token)) {
+    resetMessage.textContent = "Please enter a valid 6-digit OTP.";
+    return;
+  }
+
+  resetMessage.textContent = "Verifying OTP...";
+  verifyResetOtp.disabled = true;
+
+  try {
+    const { error } = await supabaseClient.auth.verifyOtp({
+      email,
+      token,
+      type: "recovery"
+    });
+
+    if (error) {
+      resetMessage.textContent = error.message;
+      return;
+    }
+
+    resetOtpStep.hidden = true;
+    resetNewPasswordStep.hidden = false;
+
+    resetMessage.textContent =
+      "OTP verified! Create your new password.";
+
+    document.getElementById("newPassword").focus();
+
+  } catch (error) {
+    resetMessage.textContent = error.message || "OTP verification failed.";
+  } finally {
+    verifyResetOtp.disabled = false;
   }
 });
 
+// STEP 3: Update the password
 resetPasswordForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const password = document.getElementById("newPassword").value;
   const confirmPassword = document.getElementById("confirmPassword").value;
-  const resetMessage = document.getElementById("resetMessage");
 
   if (password.length < 8) {
-    resetMessage.textContent = "Password must be at least 8 characters.";
+    resetMessage.textContent =
+      "Password must be at least 8 characters.";
     return;
   }
 
@@ -1091,20 +1164,38 @@ resetPasswordForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  resetMessage.textContent = "Updating password...";
+  resetMessage.textContent = "Updating your password...";
 
-  const { error } = await supabaseClient.auth.updateUser({ password });
+  try {
+    const { error } = await supabaseClient.auth.updateUser({
+      password: password
+    });
 
-  if (error) {
-    resetMessage.textContent = error.message;
-    return;
+    if (error) {
+      resetMessage.textContent = error.message;
+      return;
+    }
+
+    await supabaseClient.auth.signOut();
+
+    resetPasswordForm.hidden = true;
+    authForm.hidden = false;
+
+    authMessage.textContent =
+      "Password updated successfully! You can now log in.";
+
+    resetPasswordForm.reset();
+
+    resetEmailStep.hidden = false;
+    resetOtpStep.hidden = true;
+    resetNewPasswordStep.hidden = true;
+
+  } catch (error) {
+    resetMessage.textContent =
+      error.message || "Unable to update password.";
   }
-
-  resetPasswordForm.hidden = true;
-  authForm.hidden = false;
-  authMessage.textContent =
-    "Password updated successfully! You can now log in.";
 });
+
 const backToLogin = document.getElementById("backToLogin");
 document.getElementById("toggleNewPassword").addEventListener("click", () => {
   const field = document.getElementById("newPassword");
