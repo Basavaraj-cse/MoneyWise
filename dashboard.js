@@ -72,7 +72,17 @@ function renderDashboard() {
   $("balance").textContent = money(totals.balance);
   $("totalIncome").textContent = money(totals.income);
   $("expenses").textContent = money(totals.expenses);
-  $("savings").textContent = totals.savingsRate.toFixed(1) + "%";
+  const savingsElement = $("savings");
+const savingsNote = savingsElement.nextElementSibling;
+
+if (transactions.length < 5) {
+  savingsElement.style.display = "none";
+  savingsNote.textContent = "Not enough data yet";
+} else {
+  savingsElement.style.display = "";
+  savingsElement.textContent = totals.savingsRate.toFixed(1) + "%";
+  savingsNote.textContent = "Based on recorded income";
+}
   updateIncomeSummary();
 
   renderTransactions();
@@ -595,8 +605,12 @@ $("consistencyBar").style.width =
     score >= 40 ? "Room to improve" :
     "Needs attention";
 
-  $("healthMessage").textContent =
-  "Your score is based on savings, budget management and spending consistency.";
+  $("healthMessage").innerHTML =
+    "Your score is based on savings, budget management and spending consistency." +
+    (transactions.length < 5
+        ? '<br><small>Based on limited data</small>'
+        : "");
+
   scoreRing.style.background =
     `conic-gradient(#65a375 ${score * 3.6}deg, #eaf0e9 0deg)`;
 
@@ -1725,7 +1739,13 @@ if (limit > 0) {
     <p>Spent: ₹${spent.toFixed(2)}</p>
     <input type="number" min="0" placeholder="Set category limit"
       value="${limit || ""}" data-category="${category}">
-    <p>${limit ? `Remaining: ₹${(limit - spent).toFixed(2)}` : "No limit set"}</p>
+      <p style="color:${limit - spent < 0 ? '#dc2626' : 'inherit'};">
+  ${limit
+    ? (limit - spent < 0
+        ? "Over budget by ₹" + Math.abs(limit - spent).toFixed(2)
+        : "Remaining: ₹" + (limit - spent).toFixed(2))
+    : "No limit set"}
+</p>
     <div class="category-progress">
   <div class="category-progress-bar" style="width: ${percent}%; background: ${percent >= 100 ? '#dc2626' : percent >= 80 ? '#f59e0b' : '#347b50'}"></div>
 </div>
@@ -1790,8 +1810,15 @@ const alertKey = `moneywise-alert.${activeNotificationUserId}.${monthKey}.${aler
   document.getElementById("budgetSpent").textContent =
     "₹" + totalSpent.toFixed(2);
 
-  document.getElementById("budgetRemaining").textContent =
-    "₹" + remaining.toFixed(2);
+  const budgetRemainingElement =
+  document.getElementById("budgetRemaining");
+
+budgetRemainingElement.textContent = remaining < 0
+  ? `Over budget by ₹${Math.abs(remaining).toFixed(2)}`
+  : `Remaining: ₹${remaining.toFixed(2)}`;
+
+budgetRemainingElement.style.color =
+  remaining < 0 ? "#dc2626" : "";
 
   const percentage = monthlyBudget > 0
     ? (totalSpent / monthlyBudget) * 100
