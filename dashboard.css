@@ -1865,3 +1865,36 @@ body {
         box-sizing: border-box;
     }
 }
+
+
+/* MONEYWISE - FIX SIDEBAR AND DASHBOARD OVERFLOW */
+
+.sidebar {
+    flex-shrink: 0;
+    min-width: 0;
+    overflow-x: hidden;
+}
+
+.sidebar .brand,
+.sidebar .sidebar-bottom,
+.sidebar .profile-file {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.main {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.forecast-results,
+.table-scroll {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: auto;
+}
